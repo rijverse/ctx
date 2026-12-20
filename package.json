@@ -1,6 +1,6 @@
 {
   "name": "@rijverse/ctx",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "One source of truth for every Claude Code account on a machine: shared context, separate logins.",
   "author": "Rijoanul Hasan <rijoanul.shanto@gmail.com>",
   "repository": {

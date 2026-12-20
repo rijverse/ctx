@@ -11,7 +11,7 @@
   "bugs": "https://github.com/rijverse/ctx/issues",
   "type": "module",
   "bin": {
-    "ctx": "./dist/cli.js"
+    "ctx": "dist/cli.js"
   },
   "files": [
     "dist",

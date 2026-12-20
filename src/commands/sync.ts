@@ -1,5 +1,7 @@
 import type { Plan, Profile } from "../types.js";
 import { apply, warnCollisions } from "../core/apply.js";
+import { saveConfig, unasked, type Config } from "../core/config.js";
+import { itemByName } from "../core/inventory.js";
 import { findRunning, stopRunning, type Running } from "../core/live.js";
 import { heldBySeed, planDetach, planSync } from "../core/plan.js";
 import { storeLockPath, tilde } from "../core/paths.js";
@@ -20,6 +22,8 @@ export async function detach(args: Parsed): Promise<number> {
 
 async function run(args: Parsed, mode: "sync" | "detach"): Promise<number> {
   const ctx = await context(args);
+  const answered = mode === "sync" && ctx.only === undefined ? await offerNew(ctx) : undefined;
+  if (answered !== undefined) ctx.config = answered;
   const all = await listProfiles(ctx.config, ctx.store);
   const seed = ctx.config.seed;
   // The seed goes first, so its copies are the ones the store keeps.
@@ -68,6 +72,7 @@ async function run(args: Parsed, mode: "sync" | "detach"): Promise<number> {
 
   printPlan(plans, running, mode, ctx);
   if (total === 0) {
+    if (answered !== undefined) await withLock(storeLockPath(ctx.store), () => saveConfig(ctx.store, answered));
     out(green(mode === "sync" ? "Everything is already linked." : "Nothing is linked."));
     return 0;
   }
@@ -85,6 +90,7 @@ async function run(args: Parsed, mode: "sync" | "detach"): Promise<number> {
 
   out();
   await withLock(storeLockPath(ctx.store), async () => {
+    if (answered !== undefined) await saveConfig(ctx.store, answered);
     for (const [profile] of plans) {
       // Re-plan against the store as it actually is now: earlier profiles in
       // this same run have already changed it.
@@ -108,6 +114,29 @@ async function run(args: Parsed, mode: "sync" | "detach"): Promise<number> {
   out(green("Done."));
   if (mode === "sync") out(dim("Run `ctx status` to confirm, `ctx detach <profile>` to undo."));
   return 0;
+}
+
+/**
+ * Ask once about what this version can share that the store has never been
+ * asked about. The answer is only saved once the sync goes ahead, so a
+ * cancelled one asks again. Without someone to ask, nothing new is shared.
+ */
+async function offerNew(ctx: Ctx): Promise<Config | undefined> {
+  const names = unasked(ctx.config);
+  if (names.length === 0 || ctx.json) return undefined;
+  if (ctx.yes || ctx.dryRun || !process.stdin.isTTY) {
+    out(dim(`ctx can now also share ${names.join(", ")}. Run \`ctx sync\` in a terminal, without -y or -n, to be asked.`));
+    return undefined;
+  }
+  out();
+  out(bold("New in this version of ctx"));
+  for (const name of names) out(`  ${pad(name, 18)} ${dim(itemByName(name)?.note ?? "")}`);
+  const yes = await confirm("Share these too? Nothing moves until you confirm the plan.");
+  return {
+    ...ctx.config,
+    shared: yes ? [...ctx.config.shared, ...names] : ctx.config.shared,
+    known: [...ctx.config.known, ...names],
+  };
 }
 
 function describeRunning(running: Running[]): string {

@@ -124,15 +124,21 @@ describe("ctx CLI", () => {
     await fh.profile("default", { hooks: ["state.sh"], "keybindings.json": "{}" });
     await ctx("init", "-y");
     const file = join(fh.store, "ctx.json");
-    const config = JSON.parse(await readFile(file, "utf8"));
+    const { known, ...config } = JSON.parse(await readFile(file, "utf8"));
     const old = config.shared.filter((n: string) => n !== "hooks" && n !== "keybindings.json");
     await writeFile(file, JSON.stringify({ ...config, shared: old }));
 
-    await ctx("sync", "--all", "-y");
+    // -y can answer nothing, so it only says what a terminal run would ask.
+    expect((await ctx("sync", "--all", "-y")).stdout).toContain("can now also share hooks, keybindings.json");
+    expect(JSON.parse(await readFile(file, "utf8")).shared).toEqual(old);
     expect((await lstat(join(fh.home, ".claude", "hooks"))).isSymbolicLink()).toBe(false);
     expect((await lstat(join(fh.home, ".claude", "keybindings.json"))).isSymbolicLink()).toBe(false);
     await expect(lstat(join(fh.home, ".claude-me", "hooks"))).rejects.toThrow();
     expect((await ctx("status")).stdout).toMatch(/Not managed by ctx.*\n.*hooks.*keybindings\.json/);
+
+    // Once answered, even with a no, it stops asking.
+    await writeFile(file, JSON.stringify({ ...config, shared: old, known }));
+    expect((await ctx("sync", "--all", "-y")).stdout).not.toContain("can now also share");
 
     await writeFile(file, JSON.stringify({ ...config, shared: [...old, "hooks", "keybindings.json"] }));
     await ctx("sync", "--all", "-y");

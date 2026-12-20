@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultConfig, normalize } from "../../src/core/config.js";
+import { defaultConfig, normalize, unasked } from "../../src/core/config.js";
 
 describe("normalize", () => {
   it("drops a guarded entry someone added by hand", () => {
@@ -36,6 +36,21 @@ describe("normalize", () => {
       "hooks",
       "keybindings.json",
     ]);
+  });
+
+  it("asks a store from before known about only what it could not have chosen", () => {
+    const old = normalize({ shared: ["projects", "settings.json"] });
+    expect(old.known).toContain("history.jsonl");
+    expect(unasked(old)).toEqual(["hooks", "keybindings.json"]);
+  });
+
+  it("does not ask about what ctx.json already shares", () => {
+    expect(unasked(normalize({ shared: ["projects", "hooks"] }))).toEqual(["keybindings.json"]);
+  });
+
+  it("asks a new store nothing, and keeps an answer once given", () => {
+    expect(unasked(defaultConfig())).toEqual([]);
+    expect(unasked(normalize({ shared: ["projects"], known: defaultConfig().known }))).toEqual([]);
   });
 
   it("falls back to the defaults for missing fields", () => {

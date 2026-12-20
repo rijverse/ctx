@@ -11,6 +11,11 @@ export interface Config {
   version: 1;
   /** Item names the store owns. Everything else stays per profile. */
   shared: string[];
+  /**
+   * Shareable items this store has already decided on, shared or not. One a
+   * later ctx learns to share is not in here, so `ctx sync` asks about it once.
+   */
+  known: string[];
   /** Top-level .claude.json keys the store owns. */
   registryKeys: string[];
   /** Move the profile's copy into backups before replacing it with a link. */
@@ -31,6 +36,7 @@ export function defaultConfig(): Config {
   return {
     version: 1,
     shared: defaultShared(),
+    known: defaultShared(),
     registryKeys: [...SHARED_REGISTRY_KEYS],
     backup: true,
     profiles: [],
@@ -57,20 +63,32 @@ export function normalize(raw: Partial<Config>): Config {
   const shared = Array.isArray(raw.shared) ? raw.shared : base.shared;
   const keys = Array.isArray(raw.registryKeys) ? raw.registryKeys : base.registryKeys;
 
-  const clean = shared.filter((name) => {
-    if (typeof name !== "string") return false;
-    if (isGuarded(name)) return false;
-    return itemByName(name)?.role === "shared";
-  });
+  const clean = shared.filter(shareable);
+  // A ctx.json written before `known` existed settled what ctx shared then.
+  const known = Array.isArray(raw.known)
+    ? raw.known
+    : Array.isArray(raw.shared)
+      ? defaultShared().filter((name) => itemByName(name)?.since === undefined)
+      : base.known;
 
   return {
     version: 1,
     shared: [...new Set(clean)],
+    known: [...new Set([...known.filter(shareable), ...clean])],
     registryKeys: [...new Set([...keys.filter((k) => typeof k === "string" && k !== "oauthAccount"), KNOWN_ACCOUNTS])],
     backup: typeof raw.backup === "boolean" ? raw.backup : base.backup,
     profiles: Array.isArray(raw.profiles) ? raw.profiles.filter(isEntry) : [],
     ...(typeof raw.seed === "string" && raw.seed !== "" ? { seed: raw.seed } : {}),
   };
+}
+
+function shareable(name: unknown): name is string {
+  return typeof name === "string" && !isGuarded(name) && itemByName(name)?.role === "shared";
+}
+
+/** Items this ctx can share that the store has never been asked about. */
+export function unasked(config: Config): string[] {
+  return defaultShared().filter((name) => !config.known.includes(name));
 }
 
 function isEntry(e: unknown): e is ProfileEntry {

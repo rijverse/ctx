@@ -19,6 +19,11 @@ export interface Item {
    * files in it that both sides have.
    */
   merge?: "lines";
+  /**
+   * The ctx version that started sharing it. A store made before then does not
+   * share it until `ctx sync` has asked.
+   */
+  since?: string;
 }
 
 /** A Claude config directory: `~/.claude` or `~/.claude-<name>`. */

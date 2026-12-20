@@ -419,10 +419,11 @@ archive or remove it yourself.
 
 Unknown or guarded names in `shared` are dropped on load rather than rejected,
 so a bad edit shares less instead of breaking the tool. When a new version of
-`ctx` learns to share something, only a new store shares it by default. An
-existing store keeps its list, and `ctx status` shows what it leaves out under
-"Not managed by ctx". Add the name to `shared` and run `ctx sync --all` to take
-it in. `~/.claude` and every
+`ctx` learns to share something, a new store shares it by default and an
+existing one is asked first. The next `ctx sync` run in a terminal offers it
+once, and `known` in `ctx.json` remembers the answer, yes or no. Under `-y` or
+`-n` it only says it could, and nothing new is shared. Adding a name to
+`shared` by hand and running `ctx sync --all` works too. `~/.claude` and every
 `~/.claude-*` directory that is empty or holds something only Claude writes
 there (`.claude.json`, `projects`, `settings.json` and so on) are discovered.
 Other tools that live in `~/.claude-*`, and old `ctx` stores, are skipped.

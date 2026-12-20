@@ -14,6 +14,15 @@
 
 export type Registry = Record<string, unknown>;
 
+/**
+ * The logins Claude has seen in a profile, by account id. Claude looks a
+ * session's owner up here when it is resumed under another login, and a
+ * profile that only lists itself calls every other owner "another account"
+ * and offers nothing but a copy. So it is shared whatever ctx.json says, and
+ * a merge never shrinks it: an account one profile lacks is not a deletion.
+ */
+export const KNOWN_ACCOUNTS = "knownAccounts";
+
 export const SHARED_REGISTRY_KEYS = [
   "projects",
   "mcpServers",
@@ -25,6 +34,7 @@ export const SHARED_REGISTRY_KEYS = [
   "githubRepoPaths",
   "hasCompletedOnboarding",
   "promptQueueUseCount",
+  KNOWN_ACCOUNTS,
 ] as const;
 
 export interface Slice {
@@ -86,7 +96,8 @@ export function mergeShared(
   for (const key of keys) {
     let mine = profile[key];
     if (mine === undefined || (isEmpty(mine) && !isEmpty(base[key]))) mine = base[key];
-    const merged = merge3(base[key], store[key], mine);
+    // Merging with no common history can only add.
+    const merged = merge3(key === KNOWN_ACCOUNTS ? undefined : base[key], store[key], mine);
     if (merged === undefined) delete out[key];
     else out[key] = merged;
   }

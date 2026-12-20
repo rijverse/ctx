@@ -2,7 +2,7 @@ import { readJson, writeJson } from "../util/fsx.js";
 import { fail } from "../util/ui.js";
 import { defaultShared, isGuarded, itemByName } from "./inventory.js";
 import { configPath } from "./paths.js";
-import { SHARED_REGISTRY_KEYS } from "./registry.js";
+import { KNOWN_ACCOUNTS, SHARED_REGISTRY_KEYS } from "./registry.js";
 
 /** A profile dir, optionally with the name ctx should use for it. */
 export type ProfileEntry = string | { dir: string; name: string };
@@ -66,7 +66,7 @@ export function normalize(raw: Partial<Config>): Config {
   return {
     version: 1,
     shared: [...new Set(clean)],
-    registryKeys: [...new Set(keys.filter((k) => typeof k === "string" && k !== "oauthAccount"))],
+    registryKeys: [...new Set([...keys.filter((k) => typeof k === "string" && k !== "oauthAccount"), KNOWN_ACCOUNTS])],
     backup: typeof raw.backup === "boolean" ? raw.backup : base.backup,
     profiles: Array.isArray(raw.profiles) ? raw.profiles.filter(isEntry) : [],
     ...(typeof raw.seed === "string" && raw.seed !== "" ? { seed: raw.seed } : {}),

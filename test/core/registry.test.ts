@@ -58,6 +58,12 @@ describe("mergeShared", () => {
     expect(Object.keys(out.mcpServers).sort()).toEqual(["added", "foo"]);
   });
 
+  it("never forgets an account, even one this profile no longer lists", () => {
+    const both = { knownAccounts: { a: { emailAddress: "a@x.test" }, b: { emailAddress: "b@x.test" } } };
+    const out = mergeShared(both, both, { knownAccounts: { b: { emailAddress: "b@x.test" } } }, ["knownAccounts"]);
+    expect(Object.keys(out["knownAccounts"] as object).sort()).toEqual(["a", "b"]);
+  });
+
   it("deletes nothing on first contact, when there is no common history", () => {
     const out = merge({}, { mcpServers: { a: 1 } }, { mcpServers: { b: 2 } });
     expect(out.mcpServers).toEqual({ a: 1, b: 2 });

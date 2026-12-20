@@ -48,7 +48,8 @@ directory keeps its identity files and gets a symlink for the rest.
 
 Plain `claude` keeps working with no shell changes, because `~/.claude` is just
 another profile pointing at the store. Start a session under one account, resume
-it under another: it is the same directory on disk.
+it under another: it is the same directory on disk. Claude Code checks with you
+the first time, see [Resuming another account's session](#resuming-another-accounts-session).
 
 ## Install
 
@@ -127,6 +128,26 @@ in, type `/login`. After the first `ctx run default`, plain `claude` works too.
 
 `ctx run` only links a profile that is new or already linked. One you detached
 on purpose, holding its own copies, is left alone.
+
+An account started with plain `CLAUDE_CONFIG_DIR=~/.claude-work claude` instead
+is not linked at all. Claude then warns that `~/.claude/CLAUDE.md` and
+`~/.claude/rules` no longer load there, and the account sees none of the shared
+sessions. `ctx sync work` links it.
+
+### Resuming another account's session
+
+Claude Code records which account started each session. Resume one under
+another login and it stops to ask what to do: continue it here, copy it to this
+account, or change login. A copy is a new session that points back at the
+original, so hopping between accounts that way leaves a trail of copies.
+
+Claude can only name the other account, and offer to continue rather than copy,
+when the profile knows that account. Each profile's `.claude.json` lists just
+its own login under `knownAccounts`, so ctx shares that list between every
+profile, whatever `ctx.json` says, and never removes an account from it. Pick
+"Continue, and don't ask again" once and that account's sessions open without
+the question in that profile from then on. The choice stays with the profile it
+was made in.
 
 ### Moving an existing machine over
 
@@ -213,6 +234,7 @@ file untouched:
 | `mcpServers` | subscription and entitlement caches |
 | `tipsHistory`, `skillUsage`, `pluginUsage`, `githubRepoPaths` | startup counters, migration flags |
 | `hasCompletedOnboarding`, `promptQueueUseCount` | everything else, including keys added by future releases |
+| `knownAccounts`, always (see [Resuming another account's session](#resuming-another-accounts-session)) | |
 
 `ctx run <profile>` folds the profile into the store and writes the shared keys
 back in before launching, then folds what the session changed back out
@@ -248,13 +270,15 @@ ctx registry push me        # profile -> store
 ```
 
 If you start `claude` some other way, `ctx hooks install` adds a `SessionEnd`
-hook to the shared `settings.json` so the session still folds its changes back
-into the store on exit. A non-default `--store` is written into the hook, and
-installing again after moving `ctx` updates the path in place.
+hook to the shared `settings.json`. On exit the session folds its changes into
+the store, and the store's shared keys go back into that profile for its next
+session. A non-default `--store` is written into the hook, and installing again
+after moving `ctx` updates the path in place.
 
-Only the push half is hookable. `SessionStart` fires after Claude has already
-read `.claude.json`, so pulling there would be overwritten by Claude's own next
-save. Pulling stays the job of `ctx run`.
+The pull happens on the way out because `SessionStart` fires after Claude has
+already read `.claude.json`, and Claude's own next save would overwrite it. So
+with plain `claude`, a change made in one account reaches the others one
+session late. `ctx run` has no such lag.
 
 ## Commands
 
@@ -369,8 +393,8 @@ archive or remove it yourself.
 - Removing every MCP server, or every project, from one account reads as a
   reset and does not spread. Remove them one at a time, or edit
   `<store>/registry.json`, if that is really what you want.
-- A session started without `ctx run` only gets the shared keys the next time
-  that profile is pulled. The hook covers the push half only.
+- A session started without `ctx run` gets the shared keys as of its
+  profile's last session end, so with the hook they arrive one session late.
 - `plugins/` caches marketplace checkouts. Sharing it is usually what you want
   and is in the defaults, but it is the item most likely to surprise you.
 

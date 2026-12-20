@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { stateOf } from "../core/plan.js";
 import { DEFAULT_STORE, expand, home, profileFromDir, tilde } from "../core/paths.js";
 import { listProfiles } from "../core/profiles.js";
-import { push } from "../core/session.js";
+import { pull } from "../core/session.js";
 import type { Parsed } from "../util/args.js";
 import { copyInto, exists, readJson, writeJson } from "../util/fsx.js";
 import { bold, confirm, cyan, dim, fail, green, out, yellow } from "../util/ui.js";
@@ -57,10 +57,10 @@ async function reach(ctx: Ctx): Promise<{ linked: number; total: number }> {
 /**
  * Wire the store into sessions that were not started by `ctx run`.
  *
- * Only the push half is hookable. SessionStart fires after Claude has already
- * read .claude.json, so pulling there would be overwritten by Claude's own next
- * save; pulling stays the job of `ctx run`. Pushing at SessionEnd is enough to
- * keep the store complete whichever way you launched.
+ * SessionStart fires after Claude has already read .claude.json, so a pull
+ * there would be overwritten by Claude's own next save. SessionEnd does both
+ * halves instead: the session's changes go into the store, and the store's
+ * keys come back for the profile's next session, however it is launched.
  */
 export async function hooks(args: Parsed): Promise<number> {
   const ctx = await context(args);
@@ -81,8 +81,8 @@ export async function hooks(args: Parsed): Promise<number> {
     if (installed && !current) out(yellow(`  points at an older ctx path. \`ctx hooks install\` updates it.`));
     out();
     out(dim("  Installed, every claude session folds its .claude.json changes into"));
-    out(dim("  the store on exit, however it was launched. Pulling still needs"));
-    out(dim("  `ctx run <profile>`, because SessionStart fires too late to help."));
+    out(dim("  the store on exit and takes the shared keys back for its profile's"));
+    out(dim("  next session, however it was launched."));
     out();
     return 0;
   }
@@ -165,7 +165,7 @@ export async function hookEnd(args: Parsed): Promise<number> {
     const dir = expand(process.env["CLAUDE_CONFIG_DIR"] ?? join(home(), ".claude"));
     // Look the dir up rather than deriving its name, which ctx.json may override.
     const known = (await listProfiles(ctx.config, ctx.store)).find((p) => p.dir === dir);
-    await push(known ?? profileFromDir(dir), ctx.store, ctx.config);
+    await pull(known ?? profileFromDir(dir), ctx.store, ctx.config);
   } catch {
     /* never fail a session over bookkeeping */
   }

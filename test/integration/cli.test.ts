@@ -83,6 +83,25 @@ describe("ctx CLI", () => {
     expect(after.projects["/p"].hasTrustDialogAccepted).toBe(true);
   });
 
+  it("hands a profile the other accounts when one of its sessions ends", async () => {
+    await fh.registry("default", { userID: "one", knownAccounts: { one: { emailAddress: "one@x.test" } } });
+    await fh.registry("me", {
+      userID: "two",
+      oauthAccount: { emailAddress: "me@x.test" },
+      knownAccounts: { two: { emailAddress: "me@x.test" } },
+    });
+    await ctx("init", "-y");
+    await ctx("sync", "--all", "-y");
+
+    await run(process.execPath, [CLI, "hook", "end"], {
+      env: { ...process.env, CTX_HOME: fh.home, CLAUDE_CONFIG_DIR: join(fh.home, ".claude-me") },
+    });
+
+    const after = JSON.parse(await readFile(join(fh.home, ".claude-me", ".claude.json"), "utf8"));
+    expect(Object.keys(after.knownAccounts).sort()).toEqual(["one", "two"]);
+    expect(after.oauthAccount.emailAddress).toBe("me@x.test");
+  });
+
   it("repairs a broken link and says so", async () => {
     await ctx("init", "-y");
     await ctx("sync", "--all", "-y");

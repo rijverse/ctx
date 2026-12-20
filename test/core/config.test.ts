@@ -17,7 +17,11 @@ describe("normalize", () => {
 
   it("refuses to share oauthAccount however it is asked", () => {
     const config = normalize({ registryKeys: ["projects", "oauthAccount"] });
-    expect(config.registryKeys).toEqual(["projects"]);
+    expect(config.registryKeys).not.toContain("oauthAccount");
+  });
+
+  it("shares knownAccounts even when ctx.json leaves it out", () => {
+    expect(normalize({ registryKeys: ["projects"] }).registryKeys).toEqual(["projects", "knownAccounts"]);
   });
 
   it("deduplicates", () => {

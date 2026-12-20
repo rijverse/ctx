@@ -209,7 +209,8 @@ Shared, moved into the store once and symlinked back:
 | `history.jsonl` | prompt history |
 | `skills`, `agents`, `commands`, `output-styles`, `rules`, `plans`, `memory` | things you wrote |
 | `plugins` | marketplaces and installed plugins |
-| `settings.json`, `CLAUDE.md`, `downloads` | |
+| `hooks` | the scripts your hooks in `settings.json` run, where hook installers usually put them |
+| `settings.json`, `keybindings.json`, `CLAUDE.md`, `downloads` | |
 
 Never shared, and `ctx` refuses to move them even if you edit the config to say
 otherwise:
@@ -417,7 +418,11 @@ archive or remove it yourself.
 ```
 
 Unknown or guarded names in `shared` are dropped on load rather than rejected,
-so a bad edit shares less instead of breaking the tool. `~/.claude` and every
+so a bad edit shares less instead of breaking the tool. When a new version of
+`ctx` learns to share something, only a new store shares it by default. An
+existing store keeps its list, and `ctx status` shows what it leaves out under
+"Not managed by ctx". Add the name to `shared` and run `ctx sync --all` to take
+it in. `~/.claude` and every
 `~/.claude-*` directory that is empty or holds something only Claude writes
 there (`.claude.json`, `projects`, `settings.json` and so on) are discovered.
 Other tools that live in `~/.claude-*`, and old `ctx` stores, are skipped.

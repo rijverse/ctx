@@ -20,12 +20,16 @@ export const INVENTORY: Item[] = [
   { name: "agents", kind: "dir", role: "shared" },
   { name: "commands", kind: "dir", role: "shared" },
   { name: "output-styles", kind: "dir", role: "shared" },
+  // Not Claude's own, but where people and hook installers put the scripts
+  // settings.json runs, and settings.json is shared.
+  { name: "hooks", kind: "dir", role: "shared", note: "scripts the hooks in settings.json run" },
   { name: "rules", kind: "dir", role: "shared" },
   { name: "plans", kind: "dir", role: "shared" },
   { name: "memory", kind: "dir", role: "shared" },
   { name: "downloads", kind: "dir", role: "shared" },
   { name: "CLAUDE.md", kind: "file", role: "shared" },
   { name: "settings.json", kind: "file", role: "shared" },
+  { name: "keybindings.json", kind: "file", role: "shared", note: "custom key bindings" },
   { name: "plugins", kind: "dir", role: "shared", note: "marketplaces and installed plugins" },
 
   // Identity and account-scoped state. Guarded: ctx refuses to move these.

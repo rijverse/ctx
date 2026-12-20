@@ -28,6 +28,16 @@ describe("normalize", () => {
     expect(normalize({ shared: ["projects", "projects"] }).shared).toEqual(["projects"]);
   });
 
+  it("shares hook scripts and key bindings in a new store, but never adds them to an existing one", () => {
+    expect(defaultConfig().shared).toEqual(expect.arrayContaining(["hooks", "keybindings.json"]));
+    expect(normalize({ shared: ["projects", "settings.json"] }).shared).toEqual(["projects", "settings.json"]);
+    expect(normalize({ shared: ["projects", "hooks", "keybindings.json"] }).shared).toEqual([
+      "projects",
+      "hooks",
+      "keybindings.json",
+    ]);
+  });
+
   it("falls back to the defaults for missing fields", () => {
     expect(normalize({})).toEqual(defaultConfig());
   });

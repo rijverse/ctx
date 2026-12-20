@@ -89,7 +89,7 @@ export async function status(args: Parsed): Promise<number> {
   const unmanaged = await findUnmanaged(profiles, config.shared);
   if (unmanaged.length > 0) {
     out();
-    out(`${bold("Not managed by ctx")} ${dim("(left alone)")}`);
+    out(`${bold("Not managed by ctx")} ${dim('(left alone, add one to "shared" in ctx.json and sync to share it)')}`);
     out(dim(`  ${unmanaged.join("  ")}`));
   }
 

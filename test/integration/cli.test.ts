@@ -102,6 +102,46 @@ describe("ctx CLI", () => {
     expect(after.oauthAccount.emailAddress).toBe("me@x.test");
   });
 
+  it("shares hook scripts and key bindings, and a script still opens by its old path", async () => {
+    await fh.profile("default", { hooks: ["state.sh"], "keybindings.json": '{"bindings":[]}' });
+    await fh.profile("me", { "keybindings.json": '{"bindings":["me"]}' });
+    await ctx("init", "-y");
+    await ctx("sync", "--all", "-y");
+
+    for (const dir of [".claude", ".claude-me"]) {
+      expect((await lstat(join(fh.home, dir, "hooks"))).isSymbolicLink()).toBe(true);
+      expect(await readFile(join(fh.home, dir, "hooks", "state.sh"), "utf8")).toBe("default:state.sh");
+      expect(await readFile(join(fh.home, dir, "keybindings.json"), "utf8")).toBe('{"bindings":[]}');
+    }
+    const { readdir } = await import("node:fs/promises");
+    const stamps = await readdir(join(fh.store, ".backups", "me"));
+    expect(await readFile(join(fh.store, ".backups", "me", stamps[0]!, "keybindings.json"), "utf8")).toBe(
+      '{"bindings":["me"]}',
+    );
+  });
+
+  it("leaves hook scripts and key bindings alone in a store that predates them, until ctx.json names them", async () => {
+    await fh.profile("default", { hooks: ["state.sh"], "keybindings.json": "{}" });
+    await ctx("init", "-y");
+    const file = join(fh.store, "ctx.json");
+    const config = JSON.parse(await readFile(file, "utf8"));
+    const old = config.shared.filter((n: string) => n !== "hooks" && n !== "keybindings.json");
+    await writeFile(file, JSON.stringify({ ...config, shared: old }));
+
+    await ctx("sync", "--all", "-y");
+    expect((await lstat(join(fh.home, ".claude", "hooks"))).isSymbolicLink()).toBe(false);
+    expect((await lstat(join(fh.home, ".claude", "keybindings.json"))).isSymbolicLink()).toBe(false);
+    await expect(lstat(join(fh.home, ".claude-me", "hooks"))).rejects.toThrow();
+    expect((await ctx("status")).stdout).toMatch(/Not managed by ctx.*\n.*hooks.*keybindings\.json/);
+
+    await writeFile(file, JSON.stringify({ ...config, shared: [...old, "hooks", "keybindings.json"] }));
+    await ctx("sync", "--all", "-y");
+    for (const dir of [".claude", ".claude-me"]) {
+      expect((await lstat(join(fh.home, dir, "hooks"))).isSymbolicLink()).toBe(true);
+      expect((await lstat(join(fh.home, dir, "keybindings.json"))).isSymbolicLink()).toBe(true);
+    }
+  });
+
   it("repairs a broken link and says so", async () => {
     await ctx("init", "-y");
     await ctx("sync", "--all", "-y");

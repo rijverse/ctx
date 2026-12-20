@@ -49,38 +49,42 @@ directory keeps its identity files and gets a symlink for the rest.
 Plain `claude` keeps working with no shell changes, because `~/.claude` is just
 another profile pointing at the store. Start a session under one account, resume
 it under another: it is the same directory on disk. Claude Code checks with you
-the first time, see [Resuming another account's session](#resuming-another-accounts-session).
+the first time (see [Resuming another account's session](#resuming-another-accounts-session)).
 
 ## Install
 
 Node 20 or newer, on Linux or macOS.
 
 ```sh
+npm install -g @rijverse/ctx
+```
+
+Run the same command again to update, and `npm uninstall -g @rijverse/ctx` to
+remove it.
+
+Or straight from GitHub, built into `~/.local/share/ctx` with `ctx` linked into
+`~/.local/bin`:
+
+```sh
 curl -fsSL https://raw.githubusercontent.com/rijverse/ctx/main/install.sh | bash
 ```
 
-That downloads the source, builds it into `~/.local/share/ctx` and links `ctx`
-into `~/.local/bin`. `CTX_REF` installs a branch, tag or commit other than
-`main`, and `CTX_INSTALL_DIR` and `CTX_BIN_DIR` move the two locations.
-
-To update, run `ctx update`. It runs the newest `install.sh` with the branch and
-locations ctx was installed with, and the script installs the newest commit in
-place or says ctx is up to date. Running the install command again does the
-same. `ctx update -n` only checks, and `--force` reinstalls even when nothing
-changed (`CTX_CHECK=1` and `CTX_FORCE=1` for the script). A ctx run from a git
-checkout or installed with npm says how to update it instead.
-
-To uninstall, remove both:
+`CTX_REF` installs a branch, tag or commit other than `main`, and
+`CTX_INSTALL_DIR` and `CTX_BIN_DIR` move the two locations. To update, run
+`ctx update`. It runs the newest `install.sh` with the branch and locations ctx
+was installed with, and the script installs the newest commit in place or says
+ctx is up to date. Running the install command again does the same. `ctx update
+-n` only checks, and `--force` reinstalls even when nothing changed
+(`CTX_CHECK=1` and `CTX_FORCE=1` for the script). A ctx run from a git checkout
+or installed with npm says how to update it instead. To uninstall, remove both:
 
 ```sh
 rm -rf ~/.local/share/ctx ~/.local/bin/ctx
 ```
 
-Coming soon: ctx is not on npm yet. Once it is published, this will work too:
-
-```sh
-npm install -g @rijverse/ctx
-```
+The two installs live in different places. If you switch from one to the other
+with the [hook](#the-claudejson-split) installed, run `ctx hooks install` again
+so it runs the new copy. `ctx hooks status` says when it points at an old one.
 
 Or from a checkout:
 
@@ -258,9 +262,8 @@ last agreed on, kept in `<store>/.bases/`:
 Writes to `.claude.json` take the same `<file>.lock` Claude takes when it saves
 the file, so a pull never lands in the middle of a running session's save.
 
-The practical effect: trust a repo once, and every account trusts it. Add an MCP
-server once, and every account has it. Log in once per account, and that login
-stays put.
+In practice, a repo trusted or an MCP server added in one account shows up in
+all of them, while each account keeps its own login.
 
 ```sh
 ctx registry show           # what the store holds

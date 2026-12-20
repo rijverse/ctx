@@ -84,7 +84,9 @@ describe("usageOf", () => {
 
   it("says not logged in without asking when there is no login", async () => {
     const fetch = answer(200, {});
-    expect((await usageOf(await account("none", undefined), NOW)).usage.state).toBe("none");
+    // No file at all means the keychain on macOS, not a missing login.
+    const missing = (await usageOf(await account("none", undefined), NOW)).usage.state;
+    expect(missing).toBe(process.platform === "darwin" ? "keychain" : "none");
     expect((await usageOf(await account("guest", { mcpOAuth: {} }), NOW)).usage.state).toBe("none");
     const out = await usageOf(await account("out", { claudeAiOauth: { accessToken: "", expiresAt: 0 } }), NOW);
     expect(out.usage.state).toBe("none");

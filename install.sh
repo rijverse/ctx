@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install ctx from GitHub until the npm package is published:
+# Install ctx straight from GitHub:
 #
 #   curl -fsSL https://raw.githubusercontent.com/rijverse/ctx/main/install.sh | bash
 #
